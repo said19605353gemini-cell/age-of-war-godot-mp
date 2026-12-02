@@ -103,12 +103,12 @@ func _on_host_sdp_created(type: String, sdp: String) -> void:
 			"guestIce": {"stringValue": "[]"}
 		}
 	})
-	http_req.request(FIRESTORE_URL + "?documentId=" + current_room_code, ["Content-Type: application/json"], HTTPClient.METHOD_POST, payload)
+	http_req.request(RTDB_URL + "?documentId=" + current_room_code, ["Content-Type: application/json"], HTTPClient.METHOD_POST, payload)
 	poll_timer.start()
 
 func _on_guest_sdp_created(type: String, sdp: String) -> void:
 	rtc_conn.set_local_description(type, sdp)
-	var url := FIRESTORE_URL + "/" + current_room_code + "?updateMask.fieldPaths=answerType&updateMask.fieldPaths=answerSdp"
+	var url := RTDB_URL + "/" + current_room_code + "?updateMask.fieldPaths=answerType&updateMask.fieldPaths=answerSdp"
 	var payload := JSON.stringify({
 		"fields": {
 			"answerType": {"stringValue": type},
@@ -121,7 +121,7 @@ func _on_guest_sdp_created(type: String, sdp: String) -> void:
 func _on_ice_created(media: String, index: int, name: String) -> void:
 	local_ice_list.append({"m": media, "i": index, "n": name})
 	var field := "hostIce" if GlobalVariables.is_host else "guestIce"
-	var url := FIRESTORE_URL + "/" + current_room_code + "?updateMask.fieldPaths=" + field
+	var url := RTDB_URL + "/" + current_room_code + "?updateMask.fieldPaths=" + field
 	var payload := JSON.stringify({"fields": {field: {"stringValue": JSON.stringify(local_ice_list)}}})
 	var ice_req := HTTPRequest.new()
 	add_child(ice_req)
