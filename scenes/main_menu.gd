@@ -207,7 +207,7 @@ func _on_rooms_fetched(_result: int, code: int, _headers: PackedStringArray, bod
 			if locked and mp_pass_input.text.strip_edges() != pass_val:
 				mp_status_lbl.text = "Hata: Oda şifresi yanlış!"
 				return
-			mp_code_input.text = "127.0.0.1"
+			mp_code_input.text = room_id
 			_on_join_room()
 		)
 		row.add_child(btn)
