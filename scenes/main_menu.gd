@@ -184,6 +184,8 @@ func _on_rooms_fetched(_result: int, code: int, _headers: PackedStringArray, bod
 	for c in mp_rooms_box.get_children():
 		c.queue_free()
 	if code != 200:
+		if mp_status_lbl:
+			mp_status_lbl.text = "Oda listesi hatası: HTTP " + str(code)
 		return
 	var json = JSON.parse_string(body.get_string_from_utf8())
 	if typeof(json) != TYPE_DICTIONARY or not json.has("documents"):
