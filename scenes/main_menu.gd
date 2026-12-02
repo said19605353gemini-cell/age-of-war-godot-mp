@@ -18,6 +18,7 @@ func _ready() -> void:
 	mp_btn.text = "1v1 Multiplayer (Oda Kur / Katıl)"
 	mp_btn.position = Vector2(40, 40)
 	mp_btn.custom_minimum_size = Vector2(280, 46)
+	mp_btn.z_index = 100
 	mp_btn.pressed.connect(_open_mp_lobby)
 	add_child(mp_btn)
 
@@ -28,6 +29,7 @@ func _open_mp_lobby() -> void:
 	mp_panel = PanelContainer.new()
 	mp_panel.position = Vector2(320, 140)
 	mp_panel.custom_minimum_size = Vector2(520, 320)
+	mp_panel.z_index = 101
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	mp_panel.add_child(vbox)
