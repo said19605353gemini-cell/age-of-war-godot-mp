@@ -44,7 +44,8 @@ func _open_mp_lobby() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.11, 0.14, 0.10, 0.98)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.z_index = 101
+	bg.z_index = -1
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	mp_panel = PanelContainer.new()
 	mp_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
