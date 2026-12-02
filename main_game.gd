@@ -54,6 +54,9 @@ func get_last_enemy_unit():
 func _on_melee_button_pressed(stage: String):
 	if unable_to_spawn == true:
 		return
+	if GlobalVariables.is_multiplayer:
+		spawn_unit_rpc.rpc(GlobalVariables.is_host, "melee", stage)
+		return
 	var new_melee_unit = load("res://units/" + stage + "/melee/" + stage + "_melee.tscn").instantiate()
 	new_melee_unit.position = player_unit_spawn_position
 	new_melee_unit.position.x -= 32
@@ -64,6 +67,9 @@ func _on_melee_button_pressed(stage: String):
 func _on_range_button_pressed(stage: String):
 	if unable_to_spawn == true:
 		return
+	if GlobalVariables.is_multiplayer:
+		spawn_unit_rpc.rpc(GlobalVariables.is_host, "range", stage)
+		return
 	var cave_range = load("res://units/" + stage + "/range/" + stage + "_range.tscn").instantiate()
 	cave_range.position = player_unit_spawn_position
 	cave_range.position.x -= 32
@@ -73,6 +79,9 @@ func _on_range_button_pressed(stage: String):
 
 func _on_tank_button_pressed(stage: String):
 	if unable_to_spawn == true:
+		return
+	if GlobalVariables.is_multiplayer:
+		spawn_unit_rpc.rpc(GlobalVariables.is_host, "tank", stage)
 		return
 	var cave_tank = load("res://units/" + stage + "/tank/" + stage + "_tank.tscn").instantiate()
 	cave_tank.position = player_unit_spawn_position
@@ -85,12 +94,30 @@ func _on_tank_button_pressed(stage: String):
 func _on_super_soldier_button_pressed(stage: String):
 	if unable_to_spawn == true:
 		return
+	if GlobalVariables.is_multiplayer:
+		spawn_unit_rpc.rpc(GlobalVariables.is_host, "super_soldier", "future")
+		return
 	var super_soldier = load("res://units/future/super_soldier/future_super_soldier.tscn").instantiate()
 	super_soldier.position = player_unit_spawn_position
 	super_soldier.position.x -= 32
 	super_soldier.is_player_owned = true
 	get_node("/root/main_game/player_units").add_child(super_soldier)
 	%PlayerSpawnAura.flash()
+
+@rpc("any_peer", "call_local", "reliable")
+func spawn_unit_rpc(is_host_team: bool, unit_kind: String, stage: String) -> void:
+	var scene_path := "res://units/%s/%s/%s_%s.tscn" % [stage, unit_kind, stage, unit_kind]
+	var unit = load(scene_path).instantiate()
+	unit.is_player_owned = is_host_team
+	if is_host_team:
+		unit.position = player_unit_spawn_position
+		unit.position.x -= 32
+		get_node("/root/main_game/player_units").add_child(unit)
+		%PlayerSpawnAura.flash()
+	else:
+		unit.position = $ai_spawner.global_position
+		get_node("/root/main_game/enemy_units").add_child(unit)
+		$ai_spawner/EnemySpawnAura.flash()
 
 
 func _on_player_spawn_location_body_entered(body):

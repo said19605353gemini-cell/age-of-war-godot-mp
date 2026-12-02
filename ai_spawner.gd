@@ -21,8 +21,10 @@ func _ready():
 	unit_timer = get_node("unit_spawn_timer")
 	
 	current_age = "cave"
-	unit_timer.start(3.0)
 	enemy_units_container = get_node("/root/main_game/enemy_units")
+	if GlobalVariables.is_multiplayer:
+		return
+	unit_timer.start(3.0)
 	$change_age_timer.wait_time = 180
 	$change_age_timer.start()
 	$turret_timer.start()

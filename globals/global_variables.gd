@@ -8,6 +8,10 @@ var move_to_center_delay_time: float = 0.0
 var player_money
 var player_exp
 
+var is_multiplayer: bool = false
+var is_host: bool = true
+var room_code: String = ""
+
 enum stage {cave, knight, medival, miltary, future}
 var current_stage
 
