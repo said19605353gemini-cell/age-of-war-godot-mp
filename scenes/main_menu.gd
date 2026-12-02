@@ -1,6 +1,6 @@
 extends Control
 
-const FIRESTORE_URL := "https://firestore.googleapis.com/v1/projects/webrtcoyungerizekali/databases/(default)/documents/godot_rooms"
+const RTDB_URL := "https://webrtcoyungerizekali-default-rtdb.europe-west1.firebasedatabase.app/godot_rooms.json"
 
 var mp_panel: PanelContainer = null
 var mp_status_lbl: Label = null
@@ -177,7 +177,7 @@ func _open_mp_lobby() -> void:
 
 func _refresh_rooms() -> void:
 	if mp_http_list:
-		mp_http_list.request(FIRESTORE_URL)
+		mp_http_list.request(RTDB_URL)
 
 func _on_rooms_fetched(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if not mp_rooms_box: return
@@ -188,16 +188,17 @@ func _on_rooms_fetched(_result: int, code: int, _headers: PackedStringArray, bod
 			mp_status_lbl.text = "Oda listesi hatası: HTTP " + str(code)
 		return
 	var json = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(json) != TYPE_DICTIONARY or not json.has("documents"):
+	if typeof(json) != TYPE_DICTIONARY or json.is_empty():
 		var empty := Label.new()
 		empty.text = "Şu an açık oda yok."
 		mp_rooms_box.add_child(empty)
 		return
-	for doc in json["documents"]:
-		var fields: Dictionary = doc.get("fields", {})
-		var room_id: String = doc.get("name", "").get_file()
-		var locked: bool = fields.get("hasPassword", {}).get("booleanValue", false)
-		var pass_val: String = fields.get("password", {}).get("stringValue", "")
+	for room_id in json.keys():
+		var fields = json[room_id]
+		if typeof(fields) != TYPE_DICTIONARY:
+			continue
+		var locked: bool = bool(fields.get("hasPassword", false))
+		var pass_val: String = str(fields.get("password", ""))
 		var row := HBoxContainer.new()
 		var lbl := Label.new()
 		lbl.text = ("%s  %s" % ["[Şifreli]" if locked else "[Açık]", room_id])

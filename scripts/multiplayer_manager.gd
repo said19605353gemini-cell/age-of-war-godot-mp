@@ -6,7 +6,7 @@ signal player_disconnected(peer_id: int)
 signal connection_failed()
 signal match_started()
 
-const FIRESTORE_URL := "https://firestore.googleapis.com/v1/projects/webrtcoyungerizekali/databases/(default)/documents/godot_rooms"
+const RTDB_URL := "https://webrtcoyungerizekali-default-rtdb.europe-west1.firebasedatabase.app/godot_rooms"
 
 var rtc_mp: WebRTCMultiplayerPeer = null
 var rtc_conn: WebRTCPeerConnection = null
@@ -72,7 +72,7 @@ func join_room(room_code: String, password: String = "") -> Error:
 		return err
 	multiplayer.multiplayer_peer = rtc_mp
 
-	http_req.request(FIRESTORE_URL + "/" + current_room_code)
+	http_req.request(RTDB_URL + "/" + current_room_code + ".json")
 	return OK
 
 func leave_room() -> void:
@@ -131,7 +131,7 @@ func _on_ice_created(media: String, index: int, name: String) -> void:
 func _on_poll_timeout() -> void:
 	if current_room_code.is_empty():
 		return
-	http_req.request(FIRESTORE_URL + "/" + current_room_code)
+	http_req.request(RTDB_URL + "/" + current_room_code + ".json")
 
 func _on_http_completed(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if code != 200 or not rtc_conn:
