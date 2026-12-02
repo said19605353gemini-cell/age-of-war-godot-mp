@@ -90,44 +90,45 @@ func leave_room() -> void:
 	GlobalVariables.is_multiplayer = false
 	GlobalVariables.is_host = true
 
+func _http_write(url: String, method_str: String, payload: String) -> void:
+	if OS.has_feature("web"):
+		var js := "fetch(%s, {method: %s, body: %s}).catch(e => console.error(e));" % [JSON.stringify(url), JSON.stringify(method_str), JSON.stringify(payload)]
+		JavaScriptBridge.eval(js)
+	else:
+		var m := HTTPClient.METHOD_PUT if method_str == "PUT" else HTTPClient.METHOD_PATCH
+		http_req.request(url, ["Content-Type: application/json"], m, payload)
+
 func _on_host_sdp_created(type: String, sdp: String) -> void:
 	rtc_conn.set_local_description(type, sdp)
 	var payload := JSON.stringify({
-		"fields": {
-			"hasPassword": {"booleanValue": not current_password.is_empty()},
-			"password": {"stringValue": current_password},
-			"offerType": {"stringValue": type},
-			"offerSdp": {"stringValue": sdp},
-			"answerType": {"stringValue": ""},
-			"answerSdp": {"stringValue": ""},
-			"hostIce": {"stringValue": "[]"},
-			"guestIce": {"stringValue": "[]"}
-		}
+		"hasPassword": not current_password.is_empty(),
+		"password": current_password,
+		"offerType": type,
+		"offerSdp": sdp,
+		"answerType": "",
+		"answerSdp": "",
+		"hostIce": [],
+		"guestIce": []
 	})
-	http_req.request(RTDB_URL + "?documentId=" + current_room_code, ["Content-Type: application/json"], HTTPClient.METHOD_POST, payload)
+	_http_write(RTDB_URL + "/" + current_room_code + ".json", "PUT", payload)
 	poll_timer.start()
 
 func _on_guest_sdp_created(type: String, sdp: String) -> void:
 	rtc_conn.set_local_description(type, sdp)
-	var url := RTDB_URL + "/" + current_room_code + "?updateMask.fieldPaths=answerType&updateMask.fieldPaths=answerSdp"
+	var url := RTDB_URL + "/" + current_room_code + ".json"
 	var payload := JSON.stringify({
-		"fields": {
-			"answerType": {"stringValue": type},
-			"answerSdp": {"stringValue": sdp}
-		}
+		"answerType": type,
+		"answerSdp": sdp
 	})
-	http_req.request(url, ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, payload)
+	_http_write(url, "PATCH", payload)
 	poll_timer.start()
 
 func _on_ice_created(media: String, index: int, name: String) -> void:
 	local_ice_list.append({"m": media, "i": index, "n": name})
 	var field := "hostIce" if GlobalVariables.is_host else "guestIce"
-	var url := RTDB_URL + "/" + current_room_code + "?updateMask.fieldPaths=" + field
-	var payload := JSON.stringify({"fields": {field: {"stringValue": JSON.stringify(local_ice_list)}}})
-	var ice_req := HTTPRequest.new()
-	add_child(ice_req)
-	ice_req.request_completed.connect(func(_r, _c, _h, _b): ice_req.queue_free())
-	ice_req.request(url, ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, payload)
+	var url := RTDB_URL + "/" + current_room_code + ".json"
+	var payload := JSON.stringify({field: local_ice_list})
+	_http_write(url, "PATCH", payload)
 
 func _on_poll_timeout() -> void:
 	if current_room_code.is_empty():
