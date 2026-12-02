@@ -225,6 +225,7 @@ func _on_create_room() -> void:
 
 func _on_room_created(room_code: String) -> void:
 	mp_status_lbl.text = "Oda kuruldu (%s). Rakip bekleniyor..." % room_code
+	get_tree().create_timer(1.2).timeout.connect(_refresh_rooms)
 
 func _on_join_room() -> void:
 	if not mp_manager: return
