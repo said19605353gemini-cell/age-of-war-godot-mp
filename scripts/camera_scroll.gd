@@ -30,7 +30,7 @@ func _on_mouse_exited() -> void:
 	camera.stop_camera_moving()
 
 func _on_gui_input(event: InputEvent) -> void:
-	if event is not InputEventMouseMotion:
+	if not (event is InputEventMouseMotion):
 		return
 	
 	velocity = clampf(event.position.x / size.x, 0.0, 1.0)
