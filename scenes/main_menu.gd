@@ -217,33 +217,23 @@ func _on_create_room() -> void:
 	GlobalVariables.current_stage = GlobalVariables.stage.cave
 	GlobalVariables.player_exp = 0
 	GlobalVariables.player_money = 175
-	var err = mp_manager.create_room()
+	var pw := mp_pass_input.text.strip_edges() if mp_pass_input else ""
+	var err = mp_manager.create_room(pw)
 	if err != OK:
 		mp_status_lbl.text = "Oda kurulamadı (Hata: %d)" % err
 
-func _on_room_created(port: int) -> void:
-	var room_code := "ODA-" + str(randi_range(1000, 9999))
-	mp_status_lbl.text = "Oda kuruldu (%s | Port: %d). Rakip bekleniyor..." % [room_code, port]
-	if mp_http_create:
-		var pw := mp_pass_input.text.strip_edges() if mp_pass_input else ""
-		var payload := JSON.stringify({
-			"fields": {
-				"hasPassword": {"booleanValue": not pw.is_empty()},
-				"password": {"stringValue": pw}
-			}
-		})
-		mp_http_create.request(FIRESTORE_URL + "?documentId=" + room_code, ["Content-Type: application/json"], HTTPClient.METHOD_POST, payload)
+func _on_room_created(room_code: String) -> void:
+	mp_status_lbl.text = "Oda kuruldu (%s). Rakip bekleniyor..." % room_code
 
 func _on_join_room() -> void:
 	if not mp_manager: return
 	GlobalVariables.current_stage = GlobalVariables.stage.cave
 	GlobalVariables.player_exp = 0
 	GlobalVariables.player_money = 175
-	var addr = mp_code_input.text.strip_edges()
-	if addr.is_empty():
-		addr = "127.0.0.1"
-	mp_status_lbl.text = "Bağlanılıyor: " + addr
-	var err = mp_manager.join_room(addr)
+	var code := mp_code_input.text.strip_edges()
+	var pw := mp_pass_input.text.strip_edges() if mp_pass_input else ""
+	mp_status_lbl.text = "Bağlanılıyor: " + code
+	var err = mp_manager.join_room(code, pw)
 	if err != OK:
 		mp_status_lbl.text = "Bağlanılamadı (Hata: %d)" % err
 
