@@ -5,6 +5,7 @@ signal player_connected(peer_id: int)
 signal player_disconnected(peer_id: int)
 signal connection_failed()
 signal match_started()
+signal debug_msg(text: String)
 
 const RTDB_URL := "https://webrtcoyungerizekali-default-rtdb.europe-west1.firebasedatabase.app/godot_rooms"
 
@@ -134,7 +135,10 @@ func _on_poll_timeout() -> void:
 	http_req.request(RTDB_URL + "/" + current_room_code + ".json")
 
 func _on_http_completed(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if code != 200 or not rtc_conn:
+	if code != 200:
+		debug_msg.emit("RTDB HTTP %d: %s" % [code, body.get_string_from_utf8().left(80)])
+		return
+	if not rtc_conn:
 		return
 	var json = JSON.parse_string(body.get_string_from_utf8())
 	if typeof(json) != TYPE_DICTIONARY or not json.has("fields"):

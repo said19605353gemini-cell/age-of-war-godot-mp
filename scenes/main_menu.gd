@@ -19,6 +19,7 @@ func _ready() -> void:
 		add_child(mp_manager)
 		mp_manager.room_created.connect(_on_room_created)
 		mp_manager.connection_failed.connect(_on_mp_failed)
+		mp_manager.debug_msg.connect(func(t): if mp_status_lbl: mp_status_lbl.text = t)
 
 	var mp_btn := Button.new()
 	mp_btn.text = "1v1 Multiplayer (Oda Kur / Katıl)"
