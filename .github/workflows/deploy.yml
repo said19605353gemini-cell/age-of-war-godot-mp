@@ -35,6 +35,8 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --verbose --export-release "Web" build/index.html
+          curl -sL https://raw.githubusercontent.com/gzuidhof/coi-serviceworker/master/coi-serviceworker.min.js -o build/coi-serviceworker.min.js
+          sed -i 's/<head>/<head><script src="coi-serviceworker.min.js"><\/script>/' build/index.html
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
