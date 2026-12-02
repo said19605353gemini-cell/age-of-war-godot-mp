@@ -40,68 +40,136 @@ func _open_mp_lobby() -> void:
 	mp_http_create = HTTPRequest.new()
 	add_child(mp_http_create)
 
+	# Full-screen opaque Haxball/OpenHax style lobby
+	var bg := ColorRect.new()
+	bg.color = Color(0.11, 0.14, 0.10, 0.98)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.z_index = 101
+
 	mp_panel = PanelContainer.new()
-	mp_panel.position = Vector2(260, 80)
-	mp_panel.custom_minimum_size = Vector2(640, 440)
+	mp_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mp_panel.z_index = 101
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	mp_panel.add_child(vbox)
+	mp_panel.add_child(bg)
 
-	var title := Label.new()
-	title.text = "1v1 Online Odalar (Haxball Tarzı)"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(title)
+	var root_vbox := VBoxContainer.new()
+	root_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_vbox.add_theme_constant_override("separation", 10)
+	mp_panel.add_child(root_vbox)
 
-	mp_pass_input = LineEdit.new()
-	mp_pass_input.placeholder_text = "Oda Şifresi / Key (İsteğe Bağlı)"
-	mp_pass_input.secret = true
-	vbox.add_child(mp_pass_input)
+	# Top bar
+	var top_bar := HBoxContainer.new()
+	var brand := Label.new()
+	brand.text = "  AGE OF WAR — Online Lobi"
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(brand)
+	var close_btn := Button.new()
+	close_btn.text = "Ana Menüye Dön"
+	close_btn.pressed.connect(func(): mp_panel.visible = false)
+	top_bar.add_child(close_btn)
+	root_vbox.add_child(top_bar)
 
-	var create_btn := Button.new()
-	create_btn.text = "Oda Kur (Host)"
-	create_btn.pressed.connect(_on_create_room)
-	vbox.add_child(create_btn)
+	# 3-Column Haxball Layout
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 12)
+	root_vbox.add_child(cols)
 
-	var join_row := HBoxContainer.new()
-	mp_code_input = LineEdit.new()
-	mp_code_input.placeholder_text = "Oda Kodu / IP (Örn: 127.0.0.1)"
-	mp_code_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	join_row.add_child(mp_code_input)
+	# Left: Genel Sohbet
+	var chat_panel := PanelContainer.new()
+	chat_panel.custom_minimum_size = Vector2(260, 0)
+	var chat_vbox := VBoxContainer.new()
+	chat_panel.add_child(chat_vbox)
+	var chat_title := Label.new()
+	chat_title.text = "Genel Sohbet"
+	chat_vbox.add_child(chat_title)
+	var chat_log := RichTextLabel.new()
+	chat_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chat_log.text = "[Sistem] Hoş geldin! Oda kurabilir veya açık odalara katılabilirsin.\n"
+	chat_vbox.add_child(chat_log)
+	var chat_row := HBoxContainer.new()
+	var chat_in := LineEdit.new()
+	chat_in.placeholder_text = "Mesaj yaz..."
+	chat_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chat_row.add_child(chat_in)
+	var chat_send := Button.new()
+	chat_send.text = "Gönder"
+	chat_send.pressed.connect(func():
+		if not chat_in.text.strip_edges().is_empty():
+			chat_log.text += "Sen: " + chat_in.text.strip_edges() + "\n"
+			chat_in.text = ""
+	)
+	chat_row.add_child(chat_send)
+	chat_vbox.add_child(chat_row)
+	cols.add_child(chat_panel)
 
-	var join_btn := Button.new()
-	join_btn.text = "Key ile Katıl"
-	join_btn.pressed.connect(_on_join_room)
-	join_row.add_child(join_btn)
-	vbox.add_child(join_row)
-
+	# Center: Odalar / Sunucular
+	var mid_panel := PanelContainer.new()
+	mid_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mid_vbox := VBoxContainer.new()
+	mid_panel.add_child(mid_vbox)
 	var list_hdr := HBoxContainer.new()
 	var list_lbl := Label.new()
-	list_lbl.text = "Açık Odalar:"
+	list_lbl.text = "Odalar / Sunucular"
 	list_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_hdr.add_child(list_lbl)
 	var refresh_btn := Button.new()
 	refresh_btn.text = "Yenile"
 	refresh_btn.pressed.connect(_refresh_rooms)
 	list_hdr.add_child(refresh_btn)
-	vbox.add_child(list_hdr)
+	mid_vbox.add_child(list_hdr)
+
+	var join_row := HBoxContainer.new()
+	mp_code_input = LineEdit.new()
+	mp_code_input.placeholder_text = "Oda kodu veya IP (Örn: 127.0.0.1)"
+	mp_code_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join_row.add_child(mp_code_input)
+	var join_btn := Button.new()
+	join_btn.text = "Katıl"
+	join_btn.pressed.connect(_on_join_room)
+	join_row.add_child(join_btn)
+	mid_vbox.add_child(join_row)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(600, 160)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mp_rooms_box = VBoxContainer.new()
 	mp_rooms_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(mp_rooms_box)
-	vbox.add_child(scroll)
+	mid_vbox.add_child(scroll)
 
 	mp_status_lbl = Label.new()
 	mp_status_lbl.text = ""
 	mp_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(mp_status_lbl)
+	mid_vbox.add_child(mp_status_lbl)
+	cols.add_child(mid_panel)
 
-	var close_btn := Button.new()
-	close_btn.text = "Kapat"
-	close_btn.pressed.connect(func(): mp_panel.visible = false)
-	vbox.add_child(close_btn)
+	# Right: Yeni Oda Oluştur
+	var right_panel := PanelContainer.new()
+	right_panel.custom_minimum_size = Vector2(280, 0)
+	var right_vbox := VBoxContainer.new()
+	right_vbox.add_theme_constant_override("separation", 10)
+	right_panel.add_child(right_vbox)
+	var create_title := Label.new()
+	create_title.text = "Yeni Oda Oluştur"
+	right_vbox.add_child(create_title)
+
+	mp_pass_input = LineEdit.new()
+	mp_pass_input.placeholder_text = "Oda Şifresi (İsteğe Bağlı)"
+	mp_pass_input.secret = true
+	right_vbox.add_child(mp_pass_input)
+
+	var create_btn := Button.new()
+	create_btn.text = "Oda Oluştur ve Oyuna Gir"
+	create_btn.pressed.connect(_on_create_room)
+	right_vbox.add_child(create_btn)
+
+	var bot_btn := Button.new()
+	bot_btn.text = "Bota Karşı Oyna"
+	bot_btn.pressed.connect(func():
+		mp_panel.visible = false
+		_on_play_pressed()
+	)
+	right_vbox.add_child(bot_btn)
+	cols.add_child(right_panel)
 
 	add_child(mp_panel)
 	_refresh_rooms()
